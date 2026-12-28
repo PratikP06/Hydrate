@@ -84,12 +84,17 @@ function activate(context) {
 
   function updateTimeOfDayTracking() {
     const hour = new Date().getHours();
+    if (hour < 6) {
+      addXPs(5);
+    }
     if (hour < 9) {
       earlySipCount++;
+      addXPs(3);
       context.globalState.update("earlySipCount", earlySipCount);
     }
     if (hour >= 22) {
       nightSipCount++;
+      addXPs(6);
       context.globalState.update("nightSipCount", nightSipCount);
     }
   }
@@ -122,6 +127,27 @@ function activate(context) {
 
   function addXP() {
     xp += XP_PER_SIP;
+    context.globalState.update("xp", xp);
+
+    if (xp >= xpForLevel(level)) {
+      level++;
+      context.globalState.update("level", level);
+      vscode.window.showInformationMessage(`Level up! You're now Level ${level}!`);
+      checkAchievements();
+    }
+
+    const currentLevelXp = xpForLevel(level - 1);
+    const nextLevelXp = xpForLevel(level);
+    const progress = Math.floor(
+      ((xp - currentLevelXp) / (nextLevelXp - currentLevelXp)) * 100
+    );
+
+    updateStatusBar();
+    return progress;
+  }
+
+  function addXPs(xp) {
+    xp += xp ?? XP_PER_SIP;
     context.globalState.update("xp", xp);
 
     if (xp >= xpForLevel(level)) {
@@ -225,6 +251,7 @@ function activate(context) {
             stopInterval();
 
             snoozedToday = true;
+            addXPs(3);
             context.globalState.update("snoozedToday", true);
             totalSnoozes++;
             context.globalState.update("totalSnoozes", totalSnoozes);
@@ -278,6 +305,7 @@ function activate(context) {
           snoozeFreeStreak++;
         } else {
           snoozeFreeStreak = 0;
+          addXPs(5);
         }
         context.globalState.update("snoozeFreeStreak", snoozeFreeStreak);
         checkAchievements();
